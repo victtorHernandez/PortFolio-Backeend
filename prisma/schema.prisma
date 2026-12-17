@@ -6,9 +6,42 @@ datasource db {
   provider = "postgresql"
 }
 
-model Post {
-  id        Int      @id @default(autoincrement())
-  title     String
-  content   String?
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String?  // Opcional por si solo entras con Google OAuth
+  googleId  String?  @unique
   createdAt DateTime @default(now())
-}   
+  updatedAt DateTime @updatedAt
+}
+
+model Profile {
+  id           String   @id @default(uuid())
+  fullName     String
+  avatarUrl    String?
+  avatarId     String?  // public_id de Cloudinary
+  headline     Json     // Ej: { "es": "Desarrollador Web UI", "en": "Web UI Developer" }
+  bio          Json     // Perfil profesional por idioma
+  languages    String[] @default(["es"])
+  contactEmail String
+  phone        String?
+  location     String?
+  githubUrl    String?
+  linkedinUrl  String?
+  updatedAt    DateTime @updatedAt
+}
+
+model Project {
+  id            String   @id @default(uuid())
+  slug          String   @unique
+  title         Json     // Ej: { "es": "App de Tareas", "en": "Task App" }
+  description   Json
+  coverImageUrl String
+  coverImageId  String
+  skills        String[] // Ej: ["React", "CSS", "Prisma"]
+  demoUrl       String?
+  repoUrl       String?
+  published     Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}

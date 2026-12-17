@@ -1,28 +1,87 @@
+import "dotenv/config";
+import cors from "cors";
 import express from "express";
-import {PrismaClient} from '@prisma/client';
+import multer from "multer";
 
+const requiredEnvironmentVariables = [
+    "DATABASE_URL",
+    "SECRET_JWT_SEED",
+    "OWNER_EMAIL"
+];
+
+
+
+const missingEnvironmentVariables = requiredEnvironmentVariables.filter(
+    (name) => !process.env[name]?.trim()
+);
+
+if (missingEnvironmentVariables.length > 0) {
+    throw new Error(
+        `Missing required environment variables: ${missingEnvironmentVariables.join(", ")}`
+    );
+}
+
+const { default: prisma } = await import("./database/prisma.js");
+const { default: authRoutes } = await import("./routes/auth.js");
+const { default: profileRoutes } = await import("./routes/profile.js");
 
 const app = express();
 
-app.use(express.json());
 
-app.post("/post", async (req, res) => {
-    const { title, content } = req.body;
+app.use(
+    cors({
+        origin: process.env.FRONTEND_ORIGIN || "http://localhost:5173",
+    })
+);
+app.use(express.json({ limit: "100kb" }));
 
-    try {
-        const post = await Prisma.Prisma.post.create({
-            data: {title, content}
-        })
+app.use("/api/auth", authRoutes);
+app.use("/api/profile", profileRoutes);
 
-        res.status(201).json(post); 
-
-    }catch(error){
-        res.json(error.mensage);
-    }
-    
+app.use("/api", (_req, res) => {
+    return res.status(404).json({
+        ok: false,
+        msg: "Endpoint no encontrado",
+    });
 });
 
+app.use((error, _req, res, next) => {
+    console.error(error);
 
-app.listen(3000, () => {
-    console.log('Server is running on port 3000');
+    if (res.headersSent) {
+        return next(error);
+    }
+
+    if (error?.code === "LIMIT_FILE_SIZE" || error?.status === 413) {
+        return res.status(413).json({
+            ok: false,
+            msg: "Solicitud demasiado grande",
+        });
+    }
+
+    if (error instanceof multer.MulterError || error?.status === 400) {
+        return res.status(400).json({
+            ok: false,
+            msg: "Solicitud no válida",
+        });
+    }
+
+    return res.status(500).json({
+        ok: false,
+        msg: "Error interno del servidor",
+    });
+});
+
+const startServer = async () => {
+    await prisma.$connect();
+
+    const port = process.env.PORT || 4001;
+    app.listen(port, () => {
+        console.log(`Server is running on port ${port}`);
+    });
+};
+
+startServer().catch((error) => {
+    console.error("Failed to start server:", error);
+    process.exitCode = 1;
 });
