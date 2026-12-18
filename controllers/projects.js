@@ -1,0 +1,277 @@
+import prisma from '../database/prisma.js';
+import { subirFoto, borrarFoto } from '../services/cloudinary.js';
+
+const parseJsonField = (value, fallback) =>{
+    if(value == undefined || value === null) return fallback
+
+    if(typeof value === 'object') return value;
+    try{
+        return JSON.parse(value);
+    }catch{
+        return fallback;
+    }
+};
+
+//GET /api/projeccts/  PUBLICO, osea, solo publicados, con filtro opcional por skills o busqueda
+const listarProyectosPublicos = async (req, res, next) =>{
+    try{
+        const {skills, q} = req.query;
+
+        const where = {
+            published: true,
+        };
+
+        if(skills){
+            where.skills = {has: String(skills)};
+        }
+
+        let projects = await prisma.project.findMany({
+            where,
+            orderBy: {createdAt: 'desc'},
+            select: {
+                id: true, 
+                slug: true,
+                title: true,
+                description: true, 
+                coverImageUrl: true,
+                skills: true,
+                demoUrl: true, 
+                repoUrl: true,
+                published: true,
+                createdAt: true,
+                updatedAt: true,
+            },
+        });
+
+        if(q){
+            const search = String(q).toLowerCase().trim();
+            projects = projects.filter((p) =>{
+                const titleStr = JSON.stringify(p.title || {}).toLowerCase();
+                const descStr = JSON.stringify(p.description || {}).toLowerCase();
+                return titleStr.includes(search) || descStr.includes(search);
+            });
+        }
+
+        return res.json({ ok: true, projects});
+    }catch(error){
+        return next(error);
+    }
+};
+
+
+
+//. 2 GET /api/projects/admin (Privado: todos, incluidos borradores)
+const listarProyectosAdmin = async(_req, res, next) =>{
+    try{
+        const projects = await prisma.project.findMany({
+            orderBy: {createdAt: 'desc'},
+        });
+        return res.json({ok: true, projects});
+    }catch(error){
+        return next(error);
+    }
+};
+
+
+//3 GET /api/projects/:slug (Publico: detalle de un proyecto publicado)
+
+const obtenerProyectoPorSlug = async(req, res, next) =>{
+    try{
+        const {slug} = req.params;
+        
+        const project = await prisma.project.findFirst({
+            where: {
+                slug,
+                published: true,
+            },
+            select: {
+                id: true, 
+                slug: true,
+                title: true,
+                description: true,
+                coverImageUrl: true,
+                skills: true, 
+                demoUrl: true, 
+                repoUrl: true,
+                published: true,
+                createdAt: true, 
+                updatedAt: true,
+            },
+        });
+
+        if(!project){
+            return res.status(404).json({ok: false, msg: 'Proyecto no encontrado'});
+        }
+
+        return res.json({ok: true, project});
+    }catch(error){
+        return next(error);
+    }
+};
+
+
+//POST /api/projects (PRIVADO): crear proyecto con portada en cloudinary
+
+const crearProyecto = async(req, res, next) =>{
+    let portadaSubida = null;
+
+    try{
+        if(!req.file){
+            return res.status(400).json({pk: false, msg: 'La imagen de portada es obligatoria'});
+        }
+
+        const {slug, title, description, skills, demoUrl, repoUrl, published} =req.body;
+
+        if(!slug || !title ||!description) {
+            return res.status(400).json({
+                ok:false, 
+                msg: 'Los campos slug, title y   description son obligatorios',
+            });
+        }
+
+        const cleanSlug  = String(slug).trim().toLowerCase();
+
+        //Verificar que ele slug no exista
+        const existing = await prisma.project.findUnique({
+            where: {slug: cleanSlug},
+        });
+            
+            if(existing){
+                return res.status(400).json({ok: false, msg: 'Ya existe un proyecto con ese slug'})
+            }
+
+            portadaSubida = await subirFoto(req.file.buffer, 'portfolio/projects');
+
+            const project = await prisma.project.create({
+                data: {
+                    slug: cleanSlug,
+                    title: parseJsonField(title, {}),
+                    description: parseJsonField(description, {}),
+                    coverImageUrl: portadaSubida.secure_url,
+                    coverImageId: portadaSubida.public_id,
+                    skills: parseJsonField(skills, []),
+                    demoUrl: demoUrl? String(demoUrl).trim() : null,
+                    repoUrl: repoUrl ? String(repoUrl).trim() : null,
+                    published:published === undefined ? true : String(published) === 'true',
+                },
+            });
+
+            return res.status(201).json({ ok: true, project});
+    }catch(error){
+        if (portadaSubida?.public_id){
+            try{
+                await borrarFoto(portadaSubida.public_id);
+            }catch(cleanupError){
+                console.error('Error limpiando portada tras fallo: ', cleanupError);
+            }
+        }
+        return next(error);
+    }
+};
+
+
+//5 PATCH /api/projects/:id (PRIVADO: actualizar y reemplazar portada si viene con archivo)
+
+const actualizarProyecto = async (req, res, next) =>{
+    let nuevaPortada = null;
+
+    try{
+        const {id} = req.params;
+        const proyectoActual = await prisma.project.findUnique({ where: {id}});
+
+        if(!proyectoActual){
+            return res.status(404).json({ok: false, msg: 'Proyecto no encontrado'});
+        }
+
+        const {slug, title, description, skills, demoUrl, repoUrl, published} = req.body;
+
+        const portadaAnteriorId = proyectoActual.coverImageId;
+
+        if(req.file){
+            nuevaPortada = await subirFoto(req.file.buffer, 'portfolio/projects');
+        }
+
+        const dataToUpdate  = {
+            slug: slug ? String(slug).trim().toLowerCase() : proyectoActual.slug,
+            title: parseJsonField(title, proyectoActual.title),
+            description: parseJsonField(description, proyectoActual.description),
+            skills: parseJsonField(skills, proyectoActual.skills),
+            demoUrl: 
+            demoUrl !==undefined ? String(demoUrl).trim() || null : proyectoActual.demoUrl,
+            repoUrl: 
+            repoUrl !== undefined ?String (repoUrl).trim() || null : proyectoActual.repoUrl,
+            published: 
+            published !== undefined
+            ? String(published) === 'true'
+            : proyectoActual.published,
+        };
+
+        if(nuevaPortada) {
+            dataToUpdate.coverImageUrl = nuevaPortada.secure_url;
+            dataToUpdate.coverImageId = nuevaPortada.public_id;
+        }
+
+        const project = await prisma.project.update({
+            where: {id},
+            data: dataToUpdate, 
+        });
+
+        if(nuevaPortada && portadaAnteriorId && portadaAnteriorId !== nuevaPortada.public_id){
+            try{
+                await borrarFoto(portadaAnteriorId);
+            }catch(cleanupError){
+                console.error('No se pudo borrar la portada anterior', cleanupError);
+            }
+        }
+
+        return res.json({ok: true, project});
+    }catch(error){
+        if(nuevaPortada?.public_id){
+            try{
+                await borrarFoto(nuevaPortada.public_id);
+            }catch(cleanupError){
+                console.error('Error limpiando nueva portada tras fallo', cleanupError);
+            }
+        }
+        return next(error);
+    }
+};
+
+
+
+//6 DELETE /api/projects/:id (PRIVADOO: borra  de postgreSQL y de CLoudinary)
+
+const eliminarProyecto = async(req, res, next) => {
+    try {
+        const {id} = req.params;
+        const proyecto = await prisma.project.findUnique({ where: {id}});
+
+        if(!proyecto){
+            return res.status(404).json({ok: false, msg: 'Proyecto no encontrado'});
+        }
+
+        await prisma.project.delete({where: {id}});
+
+        if(proyecto.coverImageId){
+            try{
+                await borrarFoto(proyecto.coverImageId);
+            }catch(cleanupError){
+                console.error('No se pudo borrar la portada en Cloudinary: ', cleanupError);
+            }
+        }
+
+        return res.json({ok: true, msg: 'Proyecto eliminado correctamente'});
+    }catch(error){
+        return next(error);
+    }
+};
+
+
+export {
+    listarProyectosPublicos,
+    listarProyectosAdmin,
+    obtenerProyectoPorSlug,
+    crearProyecto,
+    actualizarProyecto,
+    eliminarProyecto,
+}
