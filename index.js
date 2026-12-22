@@ -23,7 +23,7 @@ if (missingEnvironmentVariables.length > 0) {
 
 
 const { default: prisma } = await import("./database/prisma.js");
-const { default: authRoutes } = await import("./routes/auth.js");
+const { default: authRoutes } = await import("./routes/auth.routes.js");
 const { default: profileRoutes } = await import("./routes/profile.js");
 const { default: projectsRoutes } = await import("./routes/projects.js");
 

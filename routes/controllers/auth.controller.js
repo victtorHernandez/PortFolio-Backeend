@@ -1,3 +1,5 @@
+// Controlador de autenticacion: contiene la logica de login tradicional,
+// autenticacion con Google y consulta de la sesion actual del usuario.
 import bcrypt from 'bcryptjs';
 import { OAuth2Client } from 'google-auth-library';
 import prisma from '../../database/prisma.js';

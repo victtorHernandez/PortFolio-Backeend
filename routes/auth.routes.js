@@ -1,3 +1,5 @@
+// Rutas de autenticacion: define los endpoints HTTP y conecta validaciones,
+// limitadores y middlewares con las funciones del controlador auth.
 import { Router } from 'express';
 import { body } from 'express-validator';
 import { rateLimit } from 'express-rate-limit';
@@ -5,7 +7,7 @@ import {
     loginUsuario,
     loginGoogle,
     obtenerSesionActual,
-} from './controllers/auth.js';
+} from './controllers/auth.controller.js';
 import { validarCampos } from '../middlewares/validar-campos.js';
 import { validarJWT } from '../middlewares/validar-jwt.js';
 

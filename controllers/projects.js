@@ -12,6 +12,24 @@ const parseJsonField = (value, fallback) =>{
     }
 };
 
+// Normaliza textos opcionales: los elimina si quedan vacios y conserva el valor anterior al actualizar.
+const normalizeNullableText = (value, fallback = null) => {
+    if (value === undefined) return fallback;
+    return String(value).trim() || null;
+};
+
+// Convierte valores recibidos como texto a booleanos y conserva el valor predeterminado si no fueron enviados.
+const normalizeBoolean = (value, fallback) => {
+    if (value === undefined) return fallback;
+    return String(value) === 'true';
+};
+
+// Limpia y convierte el slug a minusculas, conservando el actual cuando no llega uno nuevo.
+const normalizeSlug = (value, fallback) => {
+    if (!value) return fallback;
+    return String(value).trim().toLowerCase();
+};
+
 //GET /api/projeccts/  PUBLICO, osea, solo publicados, con filtro opcional por skills o busqueda
 const listarProyectosPublicos = async (req, res, next) =>{
     try{
@@ -142,6 +160,11 @@ const crearProyecto = async(req, res, next) =>{
 
             portadaSubida = await subirFoto(req.file.buffer, 'portfolio/projects');
 
+            // Calcula los valores normalizados una sola vez antes de construir el proyecto.
+            const demoUrlNormalizada = normalizeNullableText(demoUrl);
+            const repoUrlNormalizada = normalizeNullableText(repoUrl);
+            const publishedNormalizado = normalizeBoolean(published, true);
+
             const project = await prisma.project.create({
                 data: {
                     slug: cleanSlug,
@@ -150,9 +173,9 @@ const crearProyecto = async(req, res, next) =>{
                     coverImageUrl: portadaSubida.secure_url,
                     coverImageId: portadaSubida.public_id,
                     skills: parseJsonField(skills, []),
-                    demoUrl: demoUrl? String(demoUrl).trim() : null,
-                    repoUrl: repoUrl ? String(repoUrl).trim() : null,
-                    published:published === undefined ? true : String(published) === 'true',
+                    demoUrl: demoUrlNormalizada,
+                    repoUrl: repoUrlNormalizada,
+                    published: publishedNormalizado,
                 },
             });
 
@@ -191,19 +214,20 @@ const actualizarProyecto = async (req, res, next) =>{
             nuevaPortada = await subirFoto(req.file.buffer, 'portfolio/projects');
         }
 
+        // Conserva los valores existentes cuando un campo no fue enviado en la actualizacion.
+        const slugNormalizado = normalizeSlug(slug, proyectoActual.slug);
+        const demoUrlNormalizada = normalizeNullableText(demoUrl, proyectoActual.demoUrl);
+        const repoUrlNormalizada = normalizeNullableText(repoUrl, proyectoActual.repoUrl);
+        const publishedNormalizado = normalizeBoolean(published, proyectoActual.published);
+
         const dataToUpdate  = {
-            slug: slug ? String(slug).trim().toLowerCase() : proyectoActual.slug,
+            slug: slugNormalizado,
             title: parseJsonField(title, proyectoActual.title),
             description: parseJsonField(description, proyectoActual.description),
             skills: parseJsonField(skills, proyectoActual.skills),
-            demoUrl: 
-            demoUrl !==undefined ? String(demoUrl).trim() || null : proyectoActual.demoUrl,
-            repoUrl: 
-            repoUrl !== undefined ?String (repoUrl).trim() || null : proyectoActual.repoUrl,
-            published: 
-            published !== undefined
-            ? String(published) === 'true'
-            : proyectoActual.published,
+            demoUrl: demoUrlNormalizada,
+            repoUrl: repoUrlNormalizada,
+            published: publishedNormalizado,
         };
 
         if(nuevaPortada) {
