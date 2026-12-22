@@ -1,5 +1,5 @@
 // Rutas de autenticacion: define los endpoints HTTP y conecta validaciones,
-// limitadores y middlewares con las funciones del controlador auth.
+// limitadores y middlewares con las funciones del controlador auth. siuu
 import { Router } from 'express';
 import { body } from 'express-validator';
 import { rateLimit } from 'express-rate-limit';

@@ -26,6 +26,7 @@ const { default: prisma } = await import("./database/prisma.js");
 const { default: authRoutes } = await import("./routes/auth.routes.js");
 const { default: profileRoutes } = await import("./routes/profile.js");
 const { default: projectsRoutes } = await import("./routes/projects.js");
+const { default: contactRoutes } = await import("./routes/contact.js");
 
 const app = express();
 
@@ -40,6 +41,7 @@ app.use(express.json({ limit: "100kb" }));
 app.use("/api/auth", authRoutes);
 app.use("/api/profile", profileRoutes);
 app.use("/api/projects", projectsRoutes);
+app.use("/api/contact", contactRoutes);
 
 app.use("/api", (_req, res) => {
     return res.status(404).json({
