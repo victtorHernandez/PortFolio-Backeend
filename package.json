@@ -7,7 +7,7 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "nodemon index.js",
-    "start": "prisma migrate deploy && prisma db seed && node index.js",
+    "start": "prisma migrate resolve --rolled-back 20261216152438_init_portfolio 2>/dev/null || true; prisma migrate deploy && prisma db seed && node index.js",
     "postinstall": "prisma generate"
   },
   "keywords": [],
