@@ -8,278 +8,549 @@
   },
   "item": [
     {
-      "name": "Login(POST)",
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"email\": \"victtormanuelhernandezortiz@gmail.com\",\n  \"password\": \"Apsumsqe4ceqvnpvlvl!141981U,wu\"\n}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        },
-        "url": {
-          "raw": "http://localhost:4001/api/auth/login",
-          "protocol": "http",
-          "host": [
-            "localhost"
-          ],
-          "port": "4001",
-          "path": [
-            "api",
-            "auth",
-            "login"
-          ]
-        }
-      },
-      "response": []
-    },
-    {
-      "name": "VerificarCorreo",
-      "request": {
-        "method": "GET",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          },
-          {
-            "key": "x-token",
-            "value": "{{json_web_token_07h0}}"
-          }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        },
-        "url": {
-          "raw": "http://localhost:4001/api/auth/me",
-          "protocol": "http",
-          "host": [
-            "localhost"
-          ],
-          "port": "4001",
-          "path": [
-            "api",
-            "auth",
-            "me"
-          ]
-        }
-      },
-      "response": []
-    },
-    {
-      "name": "ValidarJWT",
-      "request": {
-        "method": "GET",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n\n    \"title\": \"title 1\",\n    \"content\" : \"content 1\"\n}\n",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        },
-        "url": {
-          "raw": "http://localhost:3000/api/auth/me?x-token",
-          "protocol": "http",
-          "host": [
-            "localhost"
-          ],
-          "port": "3000",
-          "path": [
-            "api",
-            "auth",
-            "me"
-          ],
-          "query": [
-            {
-              "key": "x-token",
-              "value": ""
-            }
-          ]
-        }
-      },
-      "response": []
-    },
-    {
-      "name": "Login Google",
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"title\": \"Título actualizado\"\n}   ",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        },
-        "url": {
-          "raw": "http://localhost:3000/auth/google",
-          "protocol": "http",
-          "host": [
-            "localhost"
-          ],
-          "port": "3000",
-          "path": [
-            "auth",
-            "google"
-          ]
-        }
-      },
-      "response": []
-    },
-    {
-      "name": "Get publico",
-      "request": {
-        "method": "PUT",
-        "header": [
-          {
-            "key": "x-token",
-            "value": "{{json_web_token_0lm5}}"
-          },
-          {
-            "key": "Content-Type",
-            "value": "application/json",
-            "disabled": true
-          }
-        ],
-        "body": {
-          "mode": "formdata",
-          "formdata": [
-            {
-              "key": "fullName",
-              "value": "yugen",
-              "type": "text"
+      "name": "Login",
+      "item": [
+        {
+          "name": "IniciarSesionNormal",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"victtormanuelhernandezortiz@gmail.com\",\n  \"password\": \"Apsumsqe4ceqvnpvlvl!141981U,wu\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
-            {
-              "key": "headline",
-              "value": "{\"es\": \"Desarrollador Web UI\", \"en\": \"Web UI Developer\"}",
-              "type": "text"
-            },
-            {
-              "key": "avatar",
-              "type": "file",
-              "src": [
-                "/home/yugendemon/Imágenes/e66774de81d22cf4381865629cb5ad6a.jpg"
+            "url": {
+              "raw": "http://localhost:4001/api/auth/login",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "4001",
+              "path": [
+                "api",
+                "auth",
+                "login"
               ]
             }
-          ]
+          },
+          "response": []
         },
-        "url": {
-          "raw": "http://localhost:4001/api/profile",
-          "protocol": "http",
-          "host": [
-            "localhost"
-          ],
-          "port": "4001",
-          "path": [
-            "api",
-            "profile"
-          ]
-        }
-      },
-      "response": []
-    },
-    {
-      "name": "mortrar proyectos",
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "x-token",
-            "value": "{{json_web_token_1d7u}}"
-          }
-        ],
-        "body": {
-          "mode": "formdata",
-          "formdata": [
-            {
-              "key": "slug",
-              "value": "Comercion digital",
-              "type": "text"
+        {
+          "name": "Google Login",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"idToken\":\"tokeninventado\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
-            {
-              "key": "title",
-              "value": "{\"es\": \"Videlrouse Arte\", \"en\": \"Art videlrouse\"}",
-              "type": "text"
-            },
-            {
-              "key": "description",
-              "value": "{\"es\": \"Pagina de arte\", \"en\": \"Art page\"}",
-              "type": "text"
-            },
-            {
-              "key": "skills",
-              "value": "[\"React\", \"FireAlpaca\"]",
-              "type": "text"
-            },
-            {
-              "key": "published",
-              "value": "true",
-              "type": "text"
-            },
-            {
-              "key": "coverImage",
-              "type": "file",
-              "src": [
-                "/home/yugendemon/Imágenes/790434528_3279937032176517_6663041222459859125_n.jpg"
+            "url": {
+              "raw": "http://localhost:4001/api/auth/google",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "4001",
+              "path": [
+                "api",
+                "auth",
+                "google"
               ]
             }
-          ]
+          },
+          "response": []
         },
-        "url": {
-          "raw": "http://localhost:4001/api/projects",
-          "protocol": "http",
-          "host": [
-            "localhost"
-          ],
-          "port": "4001",
-          "path": [
-            "api",
-            "projects"
-          ]
+        {
+          "name": "ActualizarInfoPerfil",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "x-token",
+                "value": "{{json_web_token_0lm5}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "disabled": true
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "fullName",
+                  "value": "yugen",
+                  "type": "text"
+                },
+                {
+                  "key": "headline",
+                  "value": "{\"es\": \"Desarrollador Web UI\", \"en\": \"Web UI Developer\"}",
+                  "type": "text"
+                },
+                {
+                  "key": "avatar",
+                  "type": "file",
+                  "src": [
+                    "/home/yugendemon/Imágenes/e66774de81d22cf4381865629cb5ad6a.jpg"
+                  ]
+                }
+              ]
+            },
+            "url": {
+              "raw": "http://localhost:4001/api/profile",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "4001",
+              "path": [
+                "api",
+                "profile"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "ObtenerInfoPerfil",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "x-token",
+                "value": "{{json_web_token_0lm5}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "disabled": true
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "fullName",
+                  "value": "yugen",
+                  "type": "text"
+                },
+                {
+                  "key": "headline",
+                  "value": "{\"es\": \"Desarrollador Web UI\", \"en\": \"Web UI Developer\"}",
+                  "type": "text"
+                },
+                {
+                  "key": "avatar",
+                  "type": "file",
+                  "src": [
+                    "/home/yugendemon/Imágenes/e66774de81d22cf4381865629cb5ad6a.jpg"
+                  ]
+                }
+              ]
+            },
+            "url": {
+              "raw": "http://localhost:4001/api/profile",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "4001",
+              "path": [
+                "api",
+                "profile"
+              ]
+            }
+          },
+          "response": []
         }
-      },
-      "response": []
+      ]
     },
     {
-      "name": "Google Login",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": ""
+      "name": "Projectos",
+      "item": [
+        {
+          "name": "crear proyecto",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-token",
+                "value": "insertar token"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "slug",
+                  "value": "comercio-digital-nuevo-123",
+                  "type": "text"
+                },
+                {
+                  "key": "title",
+                  "value": "{\"es\": \"Videlrouse Arte\", \"en\": \"Art videlrouse\"}",
+                  "type": "text"
+                },
+                {
+                  "key": "description",
+                  "value": "{\"es\": \"Pagina de arte\", \"en\": \"Art page\"}",
+                  "type": "text"
+                },
+                {
+                  "key": "skills",
+                  "value": "[\"React\", \"FireAlpaca\"]",
+                  "type": "text"
+                },
+                {
+                  "key": "published",
+                  "value": "true",
+                  "type": "text"
+                },
+                {
+                  "key": "coverImage",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            },
+            "url": {
+              "raw": "http://localhost:4001/api/projects",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "4001",
+              "path": [
+                "api",
+                "projects"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "listar  proyectos",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-token",
+                "value": "insertar token"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:4001/api/projects",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "4001",
+              "path": [
+                "api",
+                "projects"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "ActualizarProyecto",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "x-token",
+                "value": "insertar token"
+              },
+              {
+                "key": "Content-Type",
+                "value": "",
+                "disabled": true
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "slug",
+                  "value": "\"Comercio de farmacia\"",
+                  "type": "text"
+                },
+                {
+                  "key": "title",
+                  "value": "{\"en\":\"Farm Commerce\", \"es\":\"Comercio farmaco\"}",
+                  "type": "text"
+                },
+                {
+                  "key": "description",
+                  "value": "{\"en\":\"farmacy\", \"es\":\"farmacia\"}",
+                  "type": "text"
+                },
+                {
+                  "key": "skills",
+                  "value": "[\"chuzar\", \"recetar ibuprofeno\"]",
+                  "type": "text"
+                },
+                {
+                  "key": "published",
+                  "value": "true",
+                  "type": "text"
+                },
+                {
+                  "key": "coverImage",
+                  "type": "file",
+                  "src": [
+                    "/home/yugendemon/Imágenes/_ (1).jpeg"
+                  ]
+                }
+              ]
+            },
+            "url": {
+              "raw": "http://localhost:4001/api/projects/7b431388-a692-49cc-b8ee-c8752c22ca2c",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "4001",
+              "path": [
+                "api",
+                "projects",
+                "7b431388-a692-49cc-b8ee-c8752c22ca2c"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "EliminarProyecto",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "x-token",
+                "value": "insertar token"
+              },
+              {
+                "key": "Content-Type",
+                "value": "",
+                "disabled": true
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "slug",
+                  "value": "\"Comercio de farmacia\"",
+                  "type": "text"
+                },
+                {
+                  "key": "title",
+                  "value": "{\"en\":\"Farm Commerce\", \"es\":\"Comercio farmaco\"}",
+                  "type": "text"
+                },
+                {
+                  "key": "description",
+                  "value": "{\"en\":\"farmacy\", \"es\":\"farmacia\"}",
+                  "type": "text"
+                },
+                {
+                  "key": "skills",
+                  "value": "[\"chuzar\", \"recetar ibuprofeno\"]",
+                  "type": "text"
+                },
+                {
+                  "key": "published",
+                  "value": "true",
+                  "type": "text"
+                },
+                {
+                  "key": "coverImage",
+                  "type": "file",
+                  "src": [
+                    "/home/yugendemon/Imágenes/_ (1).jpeg"
+                  ]
+                }
+              ]
+            },
+            "url": {
+              "raw": "http://localhost:4001/api/projects/7b431388-a692-49cc-b8ee-c8752c22ca2c",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "4001",
+              "path": [
+                "api",
+                "projects",
+                "7b431388-a692-49cc-b8ee-c8752c22ca2c"
+              ]
+            }
+          },
+          "response": []
         }
-      },
-      "response": []
+      ]
+    },
+    {
+      "name": "Contactos",
+      "item": [
+        {
+          "name": "EnviarMensaje",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"Reclutador de prueba\",\"email\":\"reclutador@gmail.com\",\"message\":\"Hola, este es un mensaje de prueba\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:4001/api/contact",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "4001",
+              "path": [
+                "api",
+                "contact"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Contact list",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:4001/api/contact",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "4001",
+              "path": [
+                "api",
+                "contact"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Token",
+      "item": [
+        {
+          "name": "GenerarJWT(Inicio SesionNormal)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"victtormanuelhernandezortiz@gmail.com\",\n  \"password\": \"Apsumsqe4ceqvnpvlvl!141981U,wu\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:4001/api/auth/login",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "4001",
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "ValidarJWT",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n\n    \"title\": \"title 1\",\n    \"content\" : \"content 1\"\n}\n",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:3000/api/auth/me?x-token=",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "auth",
+                "me"
+              ],
+              "query": [
+                {
+                  "key": "x-token",
+                  "value": ""
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
     }
   ],
   "variable": [
@@ -297,6 +568,10 @@
     },
     {
       "key": "json_web_token_1d7u",
+      "secret": true
+    },
+    {
+      "key": "json_web_token_0a5j",
       "secret": true
     }
   ]
