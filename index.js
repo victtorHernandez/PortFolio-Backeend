@@ -30,6 +30,7 @@ const { default: contactRoutes } = await import("./routes/contact.js");
 
 const app = express();
 
+app.set("trust proxy", 1);
 
 app.use(
     cors({
