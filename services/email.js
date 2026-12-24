@@ -7,6 +7,7 @@ const escapeHtml = (value) => String(value)
     .replaceAll('"', '&quot;')
     .replaceAll("'", '&#039;');
 
+
 const sendContactEmail = async ({ name, email, message }) => {
     if (!process.env.RESEND_API_KEY?.trim()) {
         throw new Error('Falta configurar RESEND_API_KEY en el servidor');
@@ -45,7 +46,7 @@ const sendContactEmail = async ({ name, email, message }) => {
         subject: `Nuevo mensaje de ${name.trim()}`,
         text: `Nombre: ${name.trim()}\nCorreo: ${email.trim()}\nMensaje:\n${message.trim()}`,
         html: `
-            <h1>Nuevo mensaje desde tu portafolio</h1>
+            <h1 style={color: red}>Nuevo mensaje desde tu portafolio</h1>
             <p><strong>Nombre:</strong> ${safeName}</p>
             <p><strong>Correo:</strong> ${safeEmail}</p>
             <p><strong>Mensaje:</strong></p>
@@ -59,6 +60,10 @@ const sendContactEmail = async ({ name, email, message }) => {
 
     return data;
 };
+
+
+
+
 
 export { sendContactEmail };
 export default sendContactEmail;
