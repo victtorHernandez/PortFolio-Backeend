@@ -34,7 +34,22 @@ app.set("trust proxy", 1);
 
 app.use(
     cors({
-        origin: process.env.FRONTEND_ORIGIN || "http://localhost:5173",
+        origin: (origin, callback) => {
+            const allowedOrigins = new Set([
+                "http://localhost:5173",
+                "https://portafoliovictorh.vercel.app",
+            ]);
+
+            if (!origin || allowedOrigins.has(origin)) {
+                callback(null, true);
+                return;
+            }
+
+            callback(null, false);
+        },
+        methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        allowedHeaders: ["Content-Type", "Authorization", "x-token"],
+        optionsSuccessStatus: 204,
     })
 );
 app.use(express.json({ limit: "100kb" }));
