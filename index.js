@@ -6,9 +6,9 @@ import multer from "multer";
 const requiredEnvironmentVariables = [
     "DATABASE_URL",
     "SECRET_JWT_SEED",
-    "OWNER_EMAIL"
+    "OWNER_EMAIL",
+    "GOOGLE_CLIENT_ID"
 ];
-
 
 
 const missingEnvironmentVariables = requiredEnvironmentVariables.filter(

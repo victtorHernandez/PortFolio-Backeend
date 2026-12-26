@@ -119,7 +119,12 @@ const loginGoogle = async (req, res, next) => {
             token,
         });
     } catch (error) {
-        if (error.message && error.message.includes('Token')){
+        if (
+            error?.message?.includes('Token') ||
+            error?.message?.includes('token') ||
+            error?.message?.includes('Wrong number of segments') ||
+            error?.message?.includes('Invalid credentials')
+        ) {
             return res.status(401).json({ ok: false, msg: 'Token de Google no válido' });
         }
         return next(error);
