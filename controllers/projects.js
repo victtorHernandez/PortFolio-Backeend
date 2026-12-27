@@ -30,6 +30,17 @@ const normalizeSlug = (value, fallback) => {
     return String(value).trim().toLowerCase();
 };
 
+const VALID_STATUSES = ['IN_DEVELOPMENT', 'DEPLOYED'];
+
+const normalizeStatus = (value, fallback) => {
+    if (value === undefined || value === null || String(value).trim() === '') {
+        return fallback;
+    }
+
+    const status = String(value).trim().toUpperCase();
+    return VALID_STATUSES.includes(status) ? status : null;
+};
+
 //GET /api/projeccts/  PUBLICO, osea, solo publicados, con filtro opcional por skills o busqueda
 const listarProyectosPublicos = async (req, res, next) =>{
     try{
@@ -56,6 +67,7 @@ const listarProyectosPublicos = async (req, res, next) =>{
                 demoUrl: true, 
                 repoUrl: true,
                 published: true,
+                status: true,
                 createdAt: true,
                 updatedAt: true,
             },
@@ -112,6 +124,7 @@ const obtenerProyectoPorSlug = async(req, res, next) =>{
                 demoUrl: true, 
                 repoUrl: true,
                 published: true,
+                status: true,
                 createdAt: true, 
                 updatedAt: true,
             },
@@ -135,15 +148,23 @@ const crearProyecto = async(req, res, next) =>{
 
     try{
         if(!req.file){
-            return res.status(400).json({pk: false, msg: 'La imagen de portada es obligatoria'});
+            return res.status(400).json({ok: false, msg: 'La imagen de portada es obligatoria'});
         }
 
-        const {slug, title, description, skills, demoUrl, repoUrl, published} =req.body;
+        const {slug, title, description, skills, demoUrl, repoUrl, published, status} = req.body;
 
         if(!slug || !title ||!description) {
             return res.status(400).json({
                 ok:false, 
                 msg: 'Los campos slug, title y   description son obligatorios',
+            });
+        }
+
+        const statusNormalizado = normalizeStatus(status, 'DEPLOYED');
+        if(!statusNormalizado){
+            return res.status(400).json({
+                ok: false,
+                msg: 'El estado debe ser IN_DEVELOPMENT o DEPLOYED',
             });
         }
 
@@ -176,6 +197,7 @@ const crearProyecto = async(req, res, next) =>{
                     demoUrl: demoUrlNormalizada,
                     repoUrl: repoUrlNormalizada,
                     published: publishedNormalizado,
+                    status: statusNormalizado,
                 },
             });
 
@@ -206,7 +228,15 @@ const actualizarProyecto = async (req, res, next) =>{
             return res.status(404).json({ok: false, msg: 'Proyecto no encontrado'});
         }
 
-        const {slug, title, description, skills, demoUrl, repoUrl, published} = req.body;
+        const {slug, title, description, skills, demoUrl, repoUrl, published, status} = req.body;
+        const statusNormalizado = normalizeStatus(status, proyectoActual.status);
+
+        if(!statusNormalizado){
+            return res.status(400).json({
+                ok: false,
+                msg: 'El estado debe ser IN_DEVELOPMENT o DEPLOYED',
+            });
+        }
 
         const portadaAnteriorId = proyectoActual.coverImageId;
 
@@ -228,6 +258,7 @@ const actualizarProyecto = async (req, res, next) =>{
             demoUrl: demoUrlNormalizada,
             repoUrl: repoUrlNormalizada,
             published: publishedNormalizado,
+            status: statusNormalizado,
         };
 
         if(nuevaPortada) {
@@ -237,7 +268,7 @@ const actualizarProyecto = async (req, res, next) =>{
 
         const project = await prisma.project.update({
             where: {id},
-            data: dataToUpdate, 
+            data: dataToUpdate,
         });
 
         if(nuevaPortada && portadaAnteriorId && portadaAnteriorId !== nuevaPortada.public_id){
@@ -289,8 +320,6 @@ const eliminarProyecto = async(req, res, next) => {
         return next(error);
     }
 };
-
-
 export {
     listarProyectosPublicos,
     listarProyectosAdmin,

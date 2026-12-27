@@ -92,8 +92,9 @@ const subirPdf = (buffer, folder = 'portfolio/resume') => {
         const stream = cloudinary.uploader.upload_stream(
             {
                 folder: folder.trim(),
-                resource_type: 'raw',
-                public_id: `cv-${Date.now()}.pdf`,
+                resource_type: 'image',
+                public_id: `cv-${Date.now()}`,
+                allowed_formats: ['pdf'],
                 format: 'pdf',
             },
             (error, result) => {
@@ -125,8 +126,17 @@ const borrarPdf = (publicId) => {
     }
 
     return cloudinary.uploader.destroy(publicId.trim(), {
-        resource_type: 'raw',
+        resource_type: 'image',
         invalidate: true,
+    }).then((result) => {
+        if (result?.result !== 'not found') {
+            return result;
+        }
+
+        return cloudinary.uploader.destroy(publicId.trim(), {
+            resource_type: 'raw',
+            invalidate: true,
+        });
     });
 };
 
