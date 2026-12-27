@@ -72,8 +72,63 @@ const borrarFoto = (publicId) => {
     });
 };
 
-export { subirFoto, borrarFoto };
-export default { subirFoto, borrarFoto };
+const subirPdf = (buffer, folder = 'portfolio/resume') => {
+    if (!Buffer.isBuffer(buffer) || buffer.length === 0) {
+        return Promise.reject(new Error('El archivo enviado no es válido'));
+    }
 
+    if (typeof folder !== 'string' || !folder.trim()) {
+        return Promise.reject(new Error('La carpeta de Cloudinary no es válida'));
+    }
 
+    const missingVariables = missingCloudinaryVariables();
+    if (missingVariables.length > 0) {
+        return Promise.reject(
+            new Error(`Missing required environment variables: ${missingVariables.join(', ')}`)
+        );
+    }
 
+    return new Promise((resolve, reject) => {
+        const stream = cloudinary.uploader.upload_stream(
+            {
+                folder: folder.trim(),
+                resource_type: 'raw',
+                public_id: `cv-${Date.now()}.pdf`,
+                format: 'pdf',
+            },
+            (error, result) => {
+                if (error) {
+                    return reject(error);
+                }
+                if (!result) {
+                    return reject(new Error('Cloudinary no devolvió ningún resultado'));
+                }
+                return resolve(result);
+            }
+        );
+
+        stream.on('error', reject);
+        stream.end(buffer);
+    });
+};
+
+const borrarPdf = (publicId) => {
+    if (typeof publicId !== 'string' || !publicId.trim()) {
+        return Promise.resolve();
+    }
+
+    const missingVariables = missingCloudinaryVariables();
+    if (missingVariables.length > 0) {
+        return Promise.reject(
+            new Error(`Missing required environment variables: ${missingVariables.join(', ')}`)
+        );
+    }
+
+    return cloudinary.uploader.destroy(publicId.trim(), {
+        resource_type: 'raw',
+        invalidate: true,
+    });
+};
+
+export { subirFoto, borrarFoto, subirPdf, borrarPdf };
+export default { subirFoto, borrarFoto, subirPdf, borrarPdf };

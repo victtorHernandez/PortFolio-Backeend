@@ -1,5 +1,5 @@
 import prisma from '../database/prisma.js';
-import { subirFoto, borrarFoto } from '../services/cloudinary.js';
+import { subirFoto, borrarFoto, subirPdf, borrarPdf } from '../services/cloudinary.js';
 
 const parseJsonField = (value, fallback) => {
     if (value === undefined || value === null) return fallback;
@@ -19,6 +19,9 @@ const obtenerPerfil = async (_req, res, next) => {
                 id: true,
                 fullName: true,
                 avatarUrl: true,
+                avatarId: true,
+                resumeUrl: true,
+                resumeId: true,
                 headline: true,
                 bio: true,
                 languages: true,
@@ -108,6 +111,9 @@ const actualizarPerfil = async (req, res, next) => {
                 id: true,
                 fullName: true,
                 avatarUrl: true,
+                avatarId: true,
+                resumeUrl: true,
+                resumeId: true,
                 headline: true,
                 bio: true,
                 languages: true,
@@ -144,4 +150,72 @@ const actualizarPerfil = async (req, res, next) => {
     }
 };
 
-export { obtenerPerfil, actualizarPerfil };
+const actualizarResume = async (req, res, next) => {
+    let nuevoPdf = null;
+
+    try {
+        if (!req.file) {
+            return res.status(400).json({
+                ok: false,
+                msg: 'Debes adjuntar un archivo PDF',
+            });
+        }
+
+        const perfilActual = await prisma.profile.findFirst();
+        if (!perfilActual) {
+            return res.status(404).json({
+                ok: false,
+                msg: 'Perfil no encontrado',
+            });
+        }
+
+        nuevoPdf = await subirPdf(req.file.buffer, 'portfolio/resume');
+        const anteriorId = perfilActual.resumeId;
+
+        const profile = await prisma.profile.update({
+            where: { id: perfilActual.id },
+            data: {
+                resumeUrl: nuevoPdf.secure_url,
+                resumeId: nuevoPdf.public_id,
+            },
+            select: {
+                id: true,
+                fullName: true,
+                avatarUrl: true,
+                avatarId: true,
+                resumeUrl: true,
+                resumeId: true,
+                headline: true,
+                bio: true,
+                languages: true,
+                contactEmail: true,
+                phone: true,
+                location: true,
+                githubUrl: true,
+                linkedinUrl: true,
+                updatedAt: true,
+            },
+        });
+
+        if (anteriorId && anteriorId !== nuevoPdf.public_id) {
+            try {
+                await borrarPdf(anteriorId);
+            } catch (cleanupError) {
+                console.error('No se pudo borrar el PDF anterior:', cleanupError);
+            }
+        }
+
+        return res.json({ ok: true, profile });
+    } catch (error) {
+        if (nuevoPdf?.public_id) {
+            try {
+                await borrarPdf(nuevoPdf.public_id);
+            } catch (cleanupError) {
+                console.error('Error limpiando el PDF tras el fallo:', cleanupError);
+            }
+        }
+        return next(error);
+    }
+};
+
+export { obtenerPerfil, actualizarPerfil, actualizarResume };

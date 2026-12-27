@@ -5,10 +5,10 @@
 
 */
 -- DropTable
-DROP TABLE IF EXISTS "Post";
+DROP TABLE "Post";
 
 -- CreateTable
-CREATE TABLE IF NOT EXISTS "User" (
+CREATE TABLE "User" (
     "id" TEXT NOT NULL,
     "email" TEXT NOT NULL,
     "password" TEXT,
@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS "User" (
 );
 
 -- CreateTable
-CREATE TABLE IF NOT EXISTS "Profile" (
+CREATE TABLE "Profile" (
     "id" TEXT NOT NULL,
     "fullName" TEXT NOT NULL,
     "avatarUrl" TEXT,
@@ -39,7 +39,7 @@ CREATE TABLE IF NOT EXISTS "Profile" (
 );
 
 -- CreateTable
-CREATE TABLE IF NOT EXISTS "Project" (
+CREATE TABLE "Project" (
     "id" TEXT NOT NULL,
     "slug" TEXT NOT NULL,
     "title" JSONB NOT NULL,
@@ -57,10 +57,10 @@ CREATE TABLE IF NOT EXISTS "Project" (
 );
 
 -- CreateIndex
-CREATE UNIQUE INDEX IF NOT EXISTS "User_email_key" ON "User"("email");
+CREATE UNIQUE INDEX "User_email_key" ON "User"("email");
 
 -- CreateIndex
-CREATE UNIQUE INDEX IF NOT EXISTS "User_googleId_key" ON "User"("googleId");
+CREATE UNIQUE INDEX "User_googleId_key" ON "User"("googleId");
 
 -- CreateIndex
-CREATE UNIQUE INDEX IF NOT EXISTS "Project_slug_key" ON "Project"("slug");
+CREATE UNIQUE INDEX "Project_slug_key" ON "Project"("slug");

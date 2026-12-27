@@ -29,6 +29,8 @@ model Profile {
   githubUrl    String?
   linkedinUrl  String?
   updatedAt    DateTime @updatedAt
+  resumeUrl String?
+  resumeId String?
 }
 
 model Project {
