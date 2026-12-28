@@ -140,5 +140,76 @@ const borrarPdf = (publicId) => {
     });
 };
 
-export { subirFoto, borrarFoto, subirPdf, borrarPdf };
-export default { subirFoto, borrarFoto, subirPdf, borrarPdf };
+
+const subirVideo = (buffer, folder = 'portfolio/projects/videos') => {
+    if (!Buffer.isBuffer(buffer) || buffer.length === 0) {
+        return Promise.reject(new Error('El archivo enviado no es válido'));
+    }
+
+    if (typeof folder !== 'string' || !folder.trim()) {
+        return Promise.reject(new Error('La carpeta de Cloudinary no es válida'));
+    }
+
+    const missingVariables = missingCloudinaryVariables();
+    if (missingVariables.length > 0) {
+        return Promise.reject(
+            new Error(`Missing required environment variables: ${missingVariables.join(', ')}`)
+        );
+    }
+
+    return new Promise((resolve, reject) => {
+        const stream = cloudinary.uploader.upload_stream(
+            {
+                folder: folder.trim(),
+                resource_type: 'video',
+            },
+            (error, result) => {
+                if (error) {
+                    return reject(error);
+                }
+                if (!result) {
+                    return reject(new Error('Cloudinary no devolvió ningún resultado'));
+                }
+                return resolve(result);
+            }
+        );
+
+        stream.on('error', reject);
+        stream.end(buffer);
+    });
+};
+
+const borrarVideo = (publicId) => {
+    if (typeof publicId !== 'string' || !publicId.trim()) {
+        return Promise.resolve();
+    }
+
+    const missingVariables = missingCloudinaryVariables();
+    if (missingVariables.length > 0) {
+        return Promise.reject(
+            new Error(`Missing required environment variables: ${missingVariables.join(', ')}`)
+        );
+    }
+
+    return cloudinary.uploader.destroy(publicId.trim(), {
+        resource_type: 'video',
+        invalidate: true,
+    });
+};
+
+export {
+    subirFoto,
+    borrarFoto,
+    subirPdf,
+    borrarPdf,
+    subirVideo,
+    borrarVideo,
+};
+export default {
+    subirFoto,
+    borrarFoto,
+    subirPdf,
+    borrarPdf,
+    subirVideo,
+    borrarVideo,
+};

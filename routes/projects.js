@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { validarJWT } from '../middlewares/validar-jwt.js';
-import { upload } from '../middlewares/validar-foto.js';
+import { uploadProjectMedia } from '../middlewares/validar-foto.js';
 import {
     listarProyectosPublicos,
     listarProyectosAdmin,
@@ -20,8 +20,13 @@ router.get('/admin', validarJWT, listarProyectosAdmin);
 router.get('/:slug', obtenerProyectoPorSlug);
 
 //rutas privadas de gestion
-router.post('/', validarJWT, upload.single('coverImage'), crearProyecto);
-router.patch('/:id', validarJWT, upload.single('coverImage'), actualizarProyecto);
+const projectMedia = uploadProjectMedia.fields([
+    { name: 'coverImage', maxCount: 1 },
+    { name: 'demoVideo', maxCount: 1 },
+]);
+
+router.post('/', validarJWT, projectMedia, crearProyecto);
+router.patch('/:id', validarJWT, projectMedia, actualizarProyecto);
 router.delete('/:id', validarJWT, eliminarProyecto);
 
 export default router;

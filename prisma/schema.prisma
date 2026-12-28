@@ -43,6 +43,9 @@ model Project {
   slug          String   @unique
   title         Json     // Ej: { "es": "App de Tareas", "en": "Task App" }
   description   Json
+  shortDescription Json?
+  demoVideoUrl String?
+  demoVideoId String?
   coverImageUrl String
   coverImageId  String
   skills        String[] // Ej: ["React", "CSS", "Prisma"]

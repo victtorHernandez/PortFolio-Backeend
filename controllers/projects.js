@@ -1,5 +1,10 @@
 import prisma from '../database/prisma.js';
-import { subirFoto, borrarFoto } from '../services/cloudinary.js';
+import {
+    subirFoto,
+    borrarFoto,
+    subirVideo,
+    borrarVideo,
+} from '../services/cloudinary.js';
 
 const parseJsonField = (value, fallback) =>{
     if(value == undefined || value === null) return fallback
@@ -61,7 +66,9 @@ const listarProyectosPublicos = async (req, res, next) =>{
                 id: true, 
                 slug: true,
                 title: true,
-                description: true, 
+                description: true,
+                shortDescription: true,
+                demoVideoUrl: true,
                 coverImageUrl: true,
                 skills: true,
                 demoUrl: true, 
@@ -119,6 +126,8 @@ const obtenerProyectoPorSlug = async(req, res, next) =>{
                 slug: true,
                 title: true,
                 description: true,
+                shortDescription: true,
+                demoVideoUrl: true,
                 coverImageUrl: true,
                 skills: true, 
                 demoUrl: true, 
@@ -145,13 +154,23 @@ const obtenerProyectoPorSlug = async(req, res, next) =>{
 
 const crearProyecto = async(req, res, next) =>{
     let portadaSubida = null;
+    let videoSubido = null;
 
     try{
-        if(!req.file){
+        const portada = req.files?.coverImage?.[0];
+        const demoVideo = req.files?.demoVideo?.[0];
+
+        if(!portada){
             return res.status(400).json({ok: false, msg: 'La imagen de portada es obligatoria'});
         }
+        if (portada.size > 5 * 1024 * 1024) {
+            return res.status(413).json({ ok: false, msg: 'La portada debe pesar máximo 5 MB' });
+        }
+        if (demoVideo && demoVideo.size > 50 * 1024 * 1024) {
+            return res.status(413).json({ ok: false, msg: 'El video debe pesar máximo 50 MB' });
+        }
 
-        const {slug, title, description, skills, demoUrl, repoUrl, published, status} = req.body;
+        const {slug, title, description, shortDescription, skills, demoUrl, repoUrl, published, status} = req.body;
 
         if(!slug || !title ||!description) {
             return res.status(400).json({
@@ -179,7 +198,10 @@ const crearProyecto = async(req, res, next) =>{
                 return res.status(400).json({ok: false, msg: 'Ya existe un proyecto con ese slug'})
             }
 
-            portadaSubida = await subirFoto(req.file.buffer, 'portfolio/projects');
+            portadaSubida = await subirFoto(portada.buffer, 'portfolio/projects');
+            if (demoVideo) {
+                videoSubido = await subirVideo(demoVideo.buffer, 'portfolio/projects/videos');
+            }
 
             // Calcula los valores normalizados una sola vez antes de construir el proyecto.
             const demoUrlNormalizada = normalizeNullableText(demoUrl);
@@ -191,8 +213,13 @@ const crearProyecto = async(req, res, next) =>{
                     slug: cleanSlug,
                     title: parseJsonField(title, {}),
                     description: parseJsonField(description, {}),
+                    shortDescription: shortDescription === undefined
+                        ? null
+                        : parseJsonField(shortDescription, null),
                     coverImageUrl: portadaSubida.secure_url,
                     coverImageId: portadaSubida.public_id,
+                    demoVideoUrl: videoSubido?.secure_url ?? null,
+                    demoVideoId: videoSubido?.public_id ?? null,
                     skills: parseJsonField(skills, []),
                     demoUrl: demoUrlNormalizada,
                     repoUrl: repoUrlNormalizada,
@@ -210,6 +237,13 @@ const crearProyecto = async(req, res, next) =>{
                 console.error('Error limpiando portada tras fallo: ', cleanupError);
             }
         }
+        if (videoSubido?.public_id) {
+            try {
+                await borrarVideo(videoSubido.public_id);
+            } catch (cleanupError) {
+                console.error('Error limpiando video tras fallo: ', cleanupError);
+            }
+        }
         return next(error);
     }
 };
@@ -219,6 +253,7 @@ const crearProyecto = async(req, res, next) =>{
 
 const actualizarProyecto = async (req, res, next) =>{
     let nuevaPortada = null;
+    let nuevoVideo = null;
 
     try{
         const {id} = req.params;
@@ -228,7 +263,18 @@ const actualizarProyecto = async (req, res, next) =>{
             return res.status(404).json({ok: false, msg: 'Proyecto no encontrado'});
         }
 
-        const {slug, title, description, skills, demoUrl, repoUrl, published, status} = req.body;
+        const {
+            slug,
+            title,
+            description,
+            shortDescription,
+            skills,
+            demoUrl,
+            repoUrl,
+            published,
+            status,
+            removeDemoVideo,
+        } = req.body;
         const statusNormalizado = normalizeStatus(status, proyectoActual.status);
 
         if(!statusNormalizado){
@@ -239,9 +285,22 @@ const actualizarProyecto = async (req, res, next) =>{
         }
 
         const portadaAnteriorId = proyectoActual.coverImageId;
+        const videoAnteriorId = proyectoActual.demoVideoId;
+        const portada = req.files?.coverImage?.[0];
+        const demoVideo = req.files?.demoVideo?.[0];
+        const eliminarVideo = normalizeBoolean(removeDemoVideo, false);
 
-        if(req.file){
-            nuevaPortada = await subirFoto(req.file.buffer, 'portfolio/projects');
+        if (portada) {
+            if (portada.size > 5 * 1024 * 1024) {
+                return res.status(413).json({ ok: false, msg: 'La portada debe pesar máximo 5 MB' });
+            }
+            nuevaPortada = await subirFoto(portada.buffer, 'portfolio/projects');
+        }
+        if (demoVideo) {
+            if (demoVideo.size > 50 * 1024 * 1024) {
+                return res.status(413).json({ ok: false, msg: 'El video debe pesar máximo 50 MB' });
+            }
+            nuevoVideo = await subirVideo(demoVideo.buffer, 'portfolio/projects/videos');
         }
 
         // Conserva los valores existentes cuando un campo no fue enviado en la actualizacion.
@@ -254,6 +313,9 @@ const actualizarProyecto = async (req, res, next) =>{
             slug: slugNormalizado,
             title: parseJsonField(title, proyectoActual.title),
             description: parseJsonField(description, proyectoActual.description),
+            shortDescription: shortDescription === undefined
+                ? proyectoActual.shortDescription
+                : parseJsonField(shortDescription, proyectoActual.shortDescription),
             skills: parseJsonField(skills, proyectoActual.skills),
             demoUrl: demoUrlNormalizada,
             repoUrl: repoUrlNormalizada,
@@ -264,6 +326,13 @@ const actualizarProyecto = async (req, res, next) =>{
         if(nuevaPortada) {
             dataToUpdate.coverImageUrl = nuevaPortada.secure_url;
             dataToUpdate.coverImageId = nuevaPortada.public_id;
+        }
+        if (nuevoVideo) {
+            dataToUpdate.demoVideoUrl = nuevoVideo.secure_url;
+            dataToUpdate.demoVideoId = nuevoVideo.public_id;
+        } else if (eliminarVideo) {
+            dataToUpdate.demoVideoUrl = null;
+            dataToUpdate.demoVideoId = null;
         }
 
         const project = await prisma.project.update({
@@ -278,6 +347,14 @@ const actualizarProyecto = async (req, res, next) =>{
                 console.error('No se pudo borrar la portada anterior', cleanupError);
             }
         }
+        if ((nuevoVideo || eliminarVideo) && videoAnteriorId &&
+            (!nuevoVideo || videoAnteriorId !== nuevoVideo.public_id)) {
+            try {
+                await borrarVideo(videoAnteriorId);
+            } catch (cleanupError) {
+                console.error('No se pudo borrar el video anterior', cleanupError);
+            }
+        }
 
         return res.json({ok: true, project});
     }catch(error){
@@ -286,6 +363,13 @@ const actualizarProyecto = async (req, res, next) =>{
                 await borrarFoto(nuevaPortada.public_id);
             }catch(cleanupError){
                 console.error('Error limpiando nueva portada tras fallo', cleanupError);
+            }
+        }
+        if (nuevoVideo?.public_id) {
+            try {
+                await borrarVideo(nuevoVideo.public_id);
+            } catch (cleanupError) {
+                console.error('Error limpiando nuevo video tras fallo', cleanupError);
             }
         }
         return next(error);
@@ -312,6 +396,13 @@ const eliminarProyecto = async(req, res, next) => {
                 await borrarFoto(proyecto.coverImageId);
             }catch(cleanupError){
                 console.error('No se pudo borrar la portada en Cloudinary: ', cleanupError);
+            }
+        }
+        if (proyecto.demoVideoId) {
+            try {
+                await borrarVideo(proyecto.demoVideoId);
+            } catch (cleanupError) {
+                console.error('No se pudo borrar el video en Cloudinary: ', cleanupError);
             }
         }
 

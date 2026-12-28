@@ -21,4 +21,29 @@ const upload = multer({
     },
 });
 
-export { upload };
+
+const uploadProjectMedia = multer({
+    storage: multer.memoryStorage(),
+    limits: {
+        fileSize: 50 * 1024 * 1024,
+        files: 2,
+    },
+    fileFilter: (_req, file, cb) => {
+        if (file.fieldname === 'coverImage') {
+            if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.mimetype)) {
+                const error = new Error('La portada debe ser JPEG, PNG o WebP');
+                error.status = 400;
+                return cb(error);
+            }
+        } else if (file.fieldname === 'demoVideo') {
+            if (!['video/mp4', 'video/webm', 'video/quicktime'].includes(file.mimetype)) {
+                const error = new Error('El video debe ser MP4, WebM o MOV');
+                error.status = 400;
+                return cb(error);
+            }
+        }
+        return cb(null, true);
+    },
+});
+
+export { upload, uploadProjectMedia };
