@@ -42,8 +42,8 @@ const uploadProjectMedia = multer({
                 return cb(error);
             }
         } else if (file.fieldname === 'demoVideo') {
-            if (!['video/mp4', 'video/webm', 'video/quicktime'].includes(file.mimetype)) {
-                const error = new Error('El video de demo debe ser MP4, WebM o MOV');
+            if (!['image/gif', 'video/mp4', 'video/webm', 'video/quicktime'].includes(file.mimetype)) {
+                const error = new Error('El video de demo debe ser GIF, MP4, WebM o MOV');
                 error.status = 400;
                 return cb(error);
             }

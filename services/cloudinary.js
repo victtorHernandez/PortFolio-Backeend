@@ -157,11 +157,17 @@ const subirVideo = (buffer, folder = 'portfolio/projects/videos') => {
         );
     }
 
+    const isGif = buffer.length >= 6 &&
+        buffer.subarray(0, 6).toString('ascii') === 'GIF87a' ||
+        buffer.length >= 6 &&
+        buffer.subarray(0, 6).toString('ascii') === 'GIF89a';
+
     return new Promise((resolve, reject) => {
         const stream = cloudinary.uploader.upload_stream(
             {
                 folder: folder.trim(),
-                resource_type: 'video',
+                resource_type: isGif ? 'image' : 'video',
+                ...(isGif ? { allowed_formats: ['gif'] } : {}),
             },
             (error, result) => {
                 if (error) {
@@ -194,6 +200,15 @@ const borrarVideo = (publicId) => {
     return cloudinary.uploader.destroy(publicId.trim(), {
         resource_type: 'video',
         invalidate: true,
+    }).then((result) => {
+        if (result?.result !== 'not found') {
+            return result;
+        }
+
+        return cloudinary.uploader.destroy(publicId.trim(), {
+            resource_type: 'image',
+            invalidate: true,
+        });
     });
 };
 
