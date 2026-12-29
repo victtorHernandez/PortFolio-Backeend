@@ -68,7 +68,7 @@ const listarProyectosPublicos = async (req, res, next) =>{
                 title: true,
                 description: true,
                 shortDescription: true,
-                demoVideoUrl: true,
+                presentationVideoUrl: true,
                 coverImageUrl: true,
                 skills: true,
                 demoUrl: true, 
@@ -154,10 +154,12 @@ const obtenerProyectoPorSlug = async(req, res, next) =>{
 
 const crearProyecto = async(req, res, next) =>{
     let portadaSubida = null;
+    let presentationVideoSubido = null;
     let videoSubido = null;
 
     try{
         const portada = req.files?.coverImage?.[0];
+        const presentationVideo = req.files?.presentationVideo?.[0];
         const demoVideo = req.files?.demoVideo?.[0];
 
         if(!portada){
@@ -166,8 +168,11 @@ const crearProyecto = async(req, res, next) =>{
         if (portada.size > 5 * 1024 * 1024) {
             return res.status(413).json({ ok: false, msg: 'La portada debe pesar máximo 5 MB' });
         }
+        if (presentationVideo && presentationVideo.size > 50 * 1024 * 1024) {
+            return res.status(413).json({ ok: false, msg: 'El video de presentacion debe pesar máximo 50 MB' });
+        }
         if (demoVideo && demoVideo.size > 50 * 1024 * 1024) {
-            return res.status(413).json({ ok: false, msg: 'El video debe pesar máximo 50 MB' });
+            return res.status(413).json({ ok: false, msg: 'El video de demo debe pesar máximo 50 MB' });
         }
 
         const {slug, title, description, shortDescription, skills, demoUrl, repoUrl, published, status} = req.body;
@@ -199,6 +204,9 @@ const crearProyecto = async(req, res, next) =>{
             }
 
             portadaSubida = await subirFoto(portada.buffer, 'portfolio/projects');
+            if (presentationVideo) {
+                presentationVideoSubido = await subirVideo(presentationVideo.buffer, 'portfolio/projects/videos');
+            }
             if (demoVideo) {
                 videoSubido = await subirVideo(demoVideo.buffer, 'portfolio/projects/videos');
             }
@@ -218,6 +226,8 @@ const crearProyecto = async(req, res, next) =>{
                         : parseJsonField(shortDescription, null),
                     coverImageUrl: portadaSubida.secure_url,
                     coverImageId: portadaSubida.public_id,
+                    presentationVideoUrl: presentationVideoSubido?.secure_url ?? null,
+                    presentationVideoId: presentationVideoSubido?.public_id ?? null,
                     demoVideoUrl: videoSubido?.secure_url ?? null,
                     demoVideoId: videoSubido?.public_id ?? null,
                     skills: parseJsonField(skills, []),
@@ -237,6 +247,13 @@ const crearProyecto = async(req, res, next) =>{
                 console.error('Error limpiando portada tras fallo: ', cleanupError);
             }
         }
+        if (presentationVideoSubido?.public_id) {
+            try {
+                await borrarVideo(presentationVideoSubido.public_id);
+            } catch (cleanupError) {
+                console.error('Error limpiando video de presentacion tras fallo: ', cleanupError);
+            }
+        }
         if (videoSubido?.public_id) {
             try {
                 await borrarVideo(videoSubido.public_id);
@@ -253,6 +270,7 @@ const crearProyecto = async(req, res, next) =>{
 
 const actualizarProyecto = async (req, res, next) =>{
     let nuevaPortada = null;
+    let nuevoPresentationVideo = null;
     let nuevoVideo = null;
 
     try{
@@ -273,6 +291,7 @@ const actualizarProyecto = async (req, res, next) =>{
             repoUrl,
             published,
             status,
+            removePresentationVideo,
             removeDemoVideo,
         } = req.body;
         const statusNormalizado = normalizeStatus(status, proyectoActual.status);
@@ -285,9 +304,12 @@ const actualizarProyecto = async (req, res, next) =>{
         }
 
         const portadaAnteriorId = proyectoActual.coverImageId;
+        const presentationVideoAnteriorId = proyectoActual.presentationVideoId;
         const videoAnteriorId = proyectoActual.demoVideoId;
         const portada = req.files?.coverImage?.[0];
+        const presentationVideo = req.files?.presentationVideo?.[0];
         const demoVideo = req.files?.demoVideo?.[0];
+        const eliminarPresentationVideo = normalizeBoolean(removePresentationVideo, false);
         const eliminarVideo = normalizeBoolean(removeDemoVideo, false);
 
         if (portada) {
@@ -296,9 +318,15 @@ const actualizarProyecto = async (req, res, next) =>{
             }
             nuevaPortada = await subirFoto(portada.buffer, 'portfolio/projects');
         }
+        if (presentationVideo) {
+            if (presentationVideo.size > 50 * 1024 * 1024) {
+                return res.status(413).json({ ok: false, msg: 'El video de presentacion debe pesar máximo 50 MB' });
+            }
+            nuevoPresentationVideo = await subirVideo(presentationVideo.buffer, 'portfolio/projects/videos');
+        }
         if (demoVideo) {
             if (demoVideo.size > 50 * 1024 * 1024) {
-                return res.status(413).json({ ok: false, msg: 'El video debe pesar máximo 50 MB' });
+                return res.status(413).json({ ok: false, msg: 'El video de demo debe pesar máximo 50 MB' });
             }
             nuevoVideo = await subirVideo(demoVideo.buffer, 'portfolio/projects/videos');
         }
@@ -327,6 +355,13 @@ const actualizarProyecto = async (req, res, next) =>{
             dataToUpdate.coverImageUrl = nuevaPortada.secure_url;
             dataToUpdate.coverImageId = nuevaPortada.public_id;
         }
+        if (nuevoPresentationVideo) {
+            dataToUpdate.presentationVideoUrl = nuevoPresentationVideo.secure_url;
+            dataToUpdate.presentationVideoId = nuevoPresentationVideo.public_id;
+        } else if (eliminarPresentationVideo) {
+            dataToUpdate.presentationVideoUrl = null;
+            dataToUpdate.presentationVideoId = null;
+        }
         if (nuevoVideo) {
             dataToUpdate.demoVideoUrl = nuevoVideo.secure_url;
             dataToUpdate.demoVideoId = nuevoVideo.public_id;
@@ -347,6 +382,14 @@ const actualizarProyecto = async (req, res, next) =>{
                 console.error('No se pudo borrar la portada anterior', cleanupError);
             }
         }
+        if ((nuevoPresentationVideo || eliminarPresentationVideo) && presentationVideoAnteriorId &&
+            (!nuevoPresentationVideo || presentationVideoAnteriorId !== nuevoPresentationVideo.public_id)) {
+            try {
+                await borrarVideo(presentationVideoAnteriorId);
+            } catch (cleanupError) {
+                console.error('No se pudo borrar el video de presentacion anterior', cleanupError);
+            }
+        }
         if ((nuevoVideo || eliminarVideo) && videoAnteriorId &&
             (!nuevoVideo || videoAnteriorId !== nuevoVideo.public_id)) {
             try {
@@ -363,6 +406,13 @@ const actualizarProyecto = async (req, res, next) =>{
                 await borrarFoto(nuevaPortada.public_id);
             }catch(cleanupError){
                 console.error('Error limpiando nueva portada tras fallo', cleanupError);
+            }
+        }
+        if (nuevoPresentationVideo?.public_id) {
+            try {
+                await borrarVideo(nuevoPresentationVideo.public_id);
+            } catch (cleanupError) {
+                console.error('Error limpiando nuevo video de presentacion tras fallo', cleanupError);
             }
         }
         if (nuevoVideo?.public_id) {
@@ -403,6 +453,13 @@ const eliminarProyecto = async(req, res, next) => {
                 await borrarVideo(proyecto.demoVideoId);
             } catch (cleanupError) {
                 console.error('No se pudo borrar el video en Cloudinary: ', cleanupError);
+            }
+        }
+        if (proyecto.presentationVideoId) {
+            try {
+                await borrarVideo(proyecto.presentationVideoId);
+            } catch (cleanupError) {
+                console.error('No se pudo borrar el video de presentacion en Cloudinary: ', cleanupError);
             }
         }
 

@@ -26,7 +26,7 @@ const uploadProjectMedia = multer({
     storage: multer.memoryStorage(),
     limits: {
         fileSize: 50 * 1024 * 1024,
-        files: 2,
+        files: 3,
     },
     fileFilter: (_req, file, cb) => {
         if (file.fieldname === 'coverImage') {
@@ -35,9 +35,15 @@ const uploadProjectMedia = multer({
                 error.status = 400;
                 return cb(error);
             }
+        } else if (file.fieldname === 'presentationVideo') {
+            if (!['image/gif', 'video/mp4', 'video/webm', 'video/quicktime'].includes(file.mimetype)) {
+                const error = new Error('El video de presentacion debe ser GIF, MP4, WebM o MOV');
+                error.status = 400;
+                return cb(error);
+            }
         } else if (file.fieldname === 'demoVideo') {
             if (!['video/mp4', 'video/webm', 'video/quicktime'].includes(file.mimetype)) {
-                const error = new Error('El video debe ser MP4, WebM o MOV');
+                const error = new Error('El video de demo debe ser MP4, WebM o MOV');
                 error.status = 400;
                 return cb(error);
             }

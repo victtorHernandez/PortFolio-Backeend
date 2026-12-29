@@ -22,6 +22,7 @@ router.get('/:slug', obtenerProyectoPorSlug);
 //rutas privadas de gestion
 const projectMedia = uploadProjectMedia.fields([
     { name: 'coverImage', maxCount: 1 },
+    { name: 'presentationVideo', maxCount: 1 },
     { name: 'demoVideo', maxCount: 1 },
 ]);
 

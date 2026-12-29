@@ -44,6 +44,8 @@ model Project {
   title         Json     // Ej: { "es": "App de Tareas", "en": "Task App" }
   description   Json
   shortDescription Json?
+  presentationVideoUrl String?
+  presentationVideoId String?
   demoVideoUrl String?
   demoVideoId String?
   coverImageUrl String
