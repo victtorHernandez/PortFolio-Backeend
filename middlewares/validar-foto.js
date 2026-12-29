@@ -30,8 +30,8 @@ const uploadProjectMedia = multer({
     },
     fileFilter: (_req, file, cb) => {
         if (file.fieldname === 'coverImage') {
-            if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.mimetype)) {
-                const error = new Error('La portada debe ser JPEG, PNG o WebP');
+            if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.mimetype)) {
+                const error = new Error('La portada debe ser JPEG, PNG, WebP o GIF');
                 error.status = 400;
                 return cb(error);
             }
