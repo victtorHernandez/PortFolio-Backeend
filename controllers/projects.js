@@ -46,6 +46,54 @@ const normalizeStatus = (value, fallback) => {
     return VALID_STATUSES.includes(status) ? status : null;
 };
 
+const serializeProject = (project) => ({
+    ...project,
+    keywords: Array.isArray(project?.keywords) ? project.keywords : [],
+});
+
+const normalizeKeywordsInput = (value, fallback) => {
+    if (value === undefined) {
+        return { ok: true, value: fallback };
+    }
+
+    let parsed = value;
+    if (typeof value === 'string') {
+        try {
+            parsed = JSON.parse(value);
+        } catch {
+            return { ok: false, msg: 'keywords debe ser un arreglo de strings' };
+        }
+    }
+
+    if (!Array.isArray(parsed)) {
+        return { ok: false, msg: 'keywords debe ser un arreglo de strings' };
+    }
+
+    const cleaned = [];
+    const seen = new Set();
+    for (const item of parsed) {
+        if (typeof item !== 'string') {
+            return { ok: false, msg: 'keywords debe ser un arreglo de strings' };
+        }
+
+        const keyword = item.trim();
+        if (!keyword) continue;
+        if (keyword.length > 40) {
+            return { ok: false, msg: 'Cada palabra clave debe tener máximo 40 caracteres' };
+        }
+
+        const duplicateKey = keyword.toLowerCase();
+        if (seen.has(duplicateKey)) continue;
+        seen.add(duplicateKey);
+        cleaned.push(keyword);
+        if (cleaned.length > 20) {
+            return { ok: false, msg: 'Máximo 20 palabras clave por proyecto' };
+        }
+    }
+
+    return { ok: true, value: cleaned };
+};
+
 //GET /api/projeccts/  PUBLICO, osea, solo publicados, con filtro opcional por skills o busqueda
 const listarProyectosPublicos = async (req, res, next) =>{
     try{
@@ -71,6 +119,7 @@ const listarProyectosPublicos = async (req, res, next) =>{
                 presentationVideoUrl: true,
                 coverImageUrl: true,
                 skills: true,
+                keywords: true,
                 demoUrl: true, 
                 repoUrl: true,
                 published: true,
@@ -89,7 +138,7 @@ const listarProyectosPublicos = async (req, res, next) =>{
             });
         }
 
-        return res.json({ ok: true, projects});
+        return res.json({ ok: true, projects: projects.map(serializeProject)});
     }catch(error){
         return next(error);
     }
@@ -103,7 +152,7 @@ const listarProyectosAdmin = async(_req, res, next) =>{
         const projects = await prisma.project.findMany({
             orderBy: {createdAt: 'desc'},
         });
-        return res.json({ok: true, projects});
+        return res.json({ok: true, projects: projects.map(serializeProject)});
     }catch(error){
         return next(error);
     }
@@ -112,13 +161,22 @@ const listarProyectosAdmin = async(_req, res, next) =>{
 
 //3 GET /api/projects/:slug (Publico: detalle de un proyecto publicado)
 
-const obtenerProyectoPorSlug = async(req, res, next) =>{
+const obtenerProyectoPorParametro = async(req, res, next) =>{
     try{
-        const {slug} = req.params;
+        const {param} = req.params;
+
+        if(req.uid){
+            const adminProject = await prisma.project.findUnique({
+                where: {id: param},
+            });
+            if(adminProject){
+                return res.json({ok: true, project: serializeProject(adminProject)});
+            }
+        }
         
         const project = await prisma.project.findFirst({
             where: {
-                slug,
+                slug: param,
                 published: true,
             },
             select: {
@@ -130,6 +188,7 @@ const obtenerProyectoPorSlug = async(req, res, next) =>{
                 demoVideoUrl: true,
                 coverImageUrl: true,
                 skills: true, 
+                keywords: true,
                 demoUrl: true, 
                 repoUrl: true,
                 published: true,
@@ -143,7 +202,7 @@ const obtenerProyectoPorSlug = async(req, res, next) =>{
             return res.status(404).json({ok: false, msg: 'Proyecto no encontrado'});
         }
 
-        return res.json({ok: true, project});
+        return res.json({ok: true, project: serializeProject(project)});
     }catch(error){
         return next(error);
     }
@@ -175,7 +234,7 @@ const crearProyecto = async(req, res, next) =>{
             return res.status(413).json({ ok: false, msg: 'El video de demo debe pesar máximo 50 MB' });
         }
 
-        const {slug, title, description, shortDescription, skills, demoUrl, repoUrl, published, status} = req.body;
+        const {slug, title, description, shortDescription, skills, keywords, demoUrl, repoUrl, published, status} = req.body;
 
         if(!slug || !title ||!description) {
             return res.status(400).json({
@@ -190,6 +249,11 @@ const crearProyecto = async(req, res, next) =>{
                 ok: false,
                 msg: 'El estado debe ser IN_DEVELOPMENT o DEPLOYED',
             });
+        }
+
+        const keywordsNormalizadas = normalizeKeywordsInput(keywords, []);
+        if(!keywordsNormalizadas.ok){
+            return res.status(400).json({ok: false, msg: keywordsNormalizadas.msg});
         }
 
         const cleanSlug  = String(slug).trim().toLowerCase();
@@ -231,6 +295,7 @@ const crearProyecto = async(req, res, next) =>{
                     demoVideoUrl: videoSubido?.secure_url ?? null,
                     demoVideoId: videoSubido?.public_id ?? null,
                     skills: parseJsonField(skills, []),
+                    keywords: keywordsNormalizadas.value,
                     demoUrl: demoUrlNormalizada,
                     repoUrl: repoUrlNormalizada,
                     published: publishedNormalizado,
@@ -238,7 +303,7 @@ const crearProyecto = async(req, res, next) =>{
                 },
             });
 
-            return res.status(201).json({ ok: true, project});
+            return res.status(201).json({ ok: true, project: serializeProject(project)});
     }catch(error){
         if (portadaSubida?.public_id){
             try{
@@ -287,6 +352,7 @@ const actualizarProyecto = async (req, res, next) =>{
             description,
             shortDescription,
             skills,
+            keywords,
             demoUrl,
             repoUrl,
             published,
@@ -301,6 +367,14 @@ const actualizarProyecto = async (req, res, next) =>{
                 ok: false,
                 msg: 'El estado debe ser IN_DEVELOPMENT o DEPLOYED',
             });
+        }
+
+        const keywordsNormalizadas = normalizeKeywordsInput(
+            keywords,
+            Array.isArray(proyectoActual.keywords) ? proyectoActual.keywords : [],
+        );
+        if(!keywordsNormalizadas.ok){
+            return res.status(400).json({ok: false, msg: keywordsNormalizadas.msg});
         }
 
         const portadaAnteriorId = proyectoActual.coverImageId;
@@ -345,6 +419,7 @@ const actualizarProyecto = async (req, res, next) =>{
                 ? proyectoActual.shortDescription
                 : parseJsonField(shortDescription, proyectoActual.shortDescription),
             skills: parseJsonField(skills, proyectoActual.skills),
+            keywords: keywordsNormalizadas.value,
             demoUrl: demoUrlNormalizada,
             repoUrl: repoUrlNormalizada,
             published: publishedNormalizado,
@@ -399,7 +474,7 @@ const actualizarProyecto = async (req, res, next) =>{
             }
         }
 
-        return res.json({ok: true, project});
+        return res.json({ok: true, project: serializeProject(project)});
     }catch(error){
         if(nuevaPortada?.public_id){
             try{
@@ -471,7 +546,7 @@ const eliminarProyecto = async(req, res, next) => {
 export {
     listarProyectosPublicos,
     listarProyectosAdmin,
-    obtenerProyectoPorSlug,
+    obtenerProyectoPorParametro,
     crearProyecto,
     actualizarProyecto,
     eliminarProyecto,

@@ -1,10 +1,10 @@
 import { Router } from 'express';
-import { validarJWT } from '../middlewares/validar-jwt.js';
+import { validarJWT, validarJWTOptional } from '../middlewares/validar-jwt.js';
 import { uploadProjectMedia } from '../middlewares/validar-foto.js';
 import {
     listarProyectosPublicos,
     listarProyectosAdmin,
-    obtenerProyectoPorSlug,
+    obtenerProyectoPorParametro,
     crearProyecto,
     actualizarProyecto,
     eliminarProyecto,
@@ -17,7 +17,7 @@ router.get('/', listarProyectosPublicos);
 
 //Ruta privada /admin 
 router.get('/admin', validarJWT, listarProyectosAdmin);
-router.get('/:slug', obtenerProyectoPorSlug);
+router.get('/:param', validarJWTOptional, obtenerProyectoPorParametro);
 
 //rutas privadas de gestion
 const projectMedia = uploadProjectMedia.fields([

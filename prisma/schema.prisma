@@ -51,6 +51,7 @@ model Project {
   coverImageUrl String
   coverImageId  String
   skills        String[] // Ej: ["React", "CSS", "Prisma"]
+  keywords      String[] @default([])
   demoUrl       String?
   repoUrl       String?
   published     Boolean  @default(true)

@@ -26,4 +26,25 @@ const validarJWT = (req, res, next) => {
     next();
 };
 
-export { validarJWT };
+const validarJWTOptional = (req, _res, next) => {
+    const token = req.header('x-token');
+    if (!token) return next();
+
+    try {
+        const payload = jwt.verify(token, process.env.SECRET_JWT_SEED);
+        if (
+            typeof payload === 'object' &&
+            payload !== null &&
+            !Array.isArray(payload) &&
+            payload.uid !== undefined
+        ) {
+            req.uid = payload.uid;
+        }
+    } catch {
+        // Una autenticación opcional no debe impedir una consulta pública.
+    }
+
+    next();
+};
+
+export { validarJWT, validarJWTOptional };
